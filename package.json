@@ -1,0 +1,12 @@
+{
+  "name": "backend-project",
+  "version": "1.0.0",
+  "description": "- [Model link](https://app.eraser.io/workspace/YtPqZ1VogxGy1jzIDkzj)",
+  "license": "ISC",
+  "author": "Surjeet Verma",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
