@@ -21,6 +21,15 @@ app.use(express.static("public"))  // Serves static files such as: Images, CSS f
 
 app.use(cookieParser())
 
+
+// routes import
+import userRouter from './routes/user.route.js'  // userRouter--> only if in case of export default
+
+// rotes declaration
+app.use('/api/v1/users', userRouter)
+
+
+
 export { app }
 
 /*
