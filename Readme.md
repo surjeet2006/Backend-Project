@@ -11,3 +11,6 @@ npm i -D nodemon
 * --experimental-json-modules – Enables experimental JSON module support (depending on your Node.js version).
 
 * src/index.js – Your application's entry point.
+
+
+* bcrypt : A library to help you hash passwords.
