@@ -1,4 +1,4 @@
-import { v2 } from "cloudinary";
+import { v2 as cloudinary } from "cloudinary";
 import { response } from "express";
 import fs from 'fs'
 
@@ -9,18 +9,21 @@ cloudinary.config({
 });
 
 // upload file 
-const uploadFile = async (loacalFilePath) => {
+const uploadOnCloudinary = async (localFilePath) => {
     try{
-        if(!loacalFilePath) return null;
-        const reponse = await cloudinary.uploader.upload(loacalFilePath, {
+        if(!localFilePath) return null;
+        const response = await cloudinary.uploader.upload(loacalFilePath, {
             resource_type: "auto"
         })
         console.log("Flile has been uploaded on cloudinary", response.url)
+
+        fs.unlinkSync(localFilePath)
         return response
     }catch(err){
-        fs.unlinkSync(loacalFilePath) // remove the locally saved file as upload operation got failed 
+        console.log("Cloudinary upload error:", err);
+        fs.unlinkSync(localFilePath) // remove the locally saved file as upload operation got failed 
         return null;
     }
 }
 
-export {uploadFile}
+export {uploadOnCloudinary}
