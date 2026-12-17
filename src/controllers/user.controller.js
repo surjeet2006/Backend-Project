@@ -5,6 +5,7 @@ import {User} from '../models/user.model.js'
 import { uploadOnCloudinary } from '../utils/cloudinary.js' 
 
 import { ApiResponse } from '../utils/ApiResponse.js'
+import jwt from 'jsonwebtoken'
 
 const generateAccessAndRefreshToken = async (userId) => {
     try{
@@ -206,8 +207,6 @@ const logoutUser = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, {}, "User looged out"))
 })
 
-export {registerUser, loginUser, logoutUser}
-
 /*
 
 Removing the refresh token prevents the user from obtaining new access tokens. Clearing the access token cookie removes their current browser credential. The existing access token itself remains valid until expiry unless you implement token revocation.
@@ -224,3 +223,59 @@ Your clearCookie() removes the browser's copy, but it does not revoke the JWT it
 That's why access tokens should have relatively short expiry times.
 
 */
+
+
+// Generates new tokens and replaces the old refresh token
+const refreshAccessToken = asyncHandler(async (req, res) => {
+    // Get the incoming refresh token from browser cookies.
+    // Validate whether the refresh token exists.
+    // Verify the refresh token using JWT.
+    // Find the user in MongoDB using the decoded user ID.
+    // Compare the incoming refresh token and refresh token stored in MongoDB.
+    // Generates a new access token and new refresh token.
+    // Updates both browser cookies.
+    // Send success response
+
+    const incomingRefreshToken = req.cookies.refreshToken || req.body.refreshToken
+
+    if(!incomingRefreshToken){
+        throw new ApiError(401, "unauthorized request")
+    }
+
+    const decodedToken = jwt.verify(
+        incomingRefreshToken,
+        process.env.REFRESH_TOKEN_SECRET
+    )
+
+    const user = await User.findById(decodedToken?._id)
+
+    if(!user){
+        throw new ApiError(401, "Invalid refresh token")
+    }
+
+    if(incomingRefreshToken !== user?.refreshToken){
+        throw new ApiError(401, "refresh token is used or expired")
+    }
+
+    const {accessToken: newAccessToken, refreshToken: newRefreshToken} = await generateAccessAndRefreshToken(user._id)
+
+    const options = {
+        httpOnly: true,
+        secure: true
+    }
+
+    return res
+    .status(200)
+    .cookie("accessToken", newAccessToken, options)
+    .cookie("refreshToken", newRefreshToken, options)
+    .json(
+        new ApiResponse(
+            200,
+            {},
+            "Access token refreshed"
+        )
+    )
+
+})
+
+export {registerUser, loginUser, logoutUser, refreshAccessToken}
