@@ -12,8 +12,8 @@ const generateAccessAndRefreshToken = async (userId) => {
         const accessToken = user.generateAccessToken()
         const refreshToken = user.generateRefreshToken()
 
-        user.refreshToken = refreshToken
-        await user.save({ validateBeforeSave: false });
+        user.refreshToken = refreshToken  // Stores refresh token in MongoDB
+        await user.save({ validateBeforeSave: false }); // saves the updated user document in MongoDB without running Mongoose schema validations first.
 
         return {accessToken, refreshToken}
 
@@ -22,6 +22,14 @@ const generateAccessAndRefreshToken = async (userId) => {
     }
 }
 
+/*
+await user.save(): Runs validations and saves
+await user.save({ validateBeforeSave: false }): Skips automatic validations and saves
+
+Our main purpose is to update the refresh token.
+We don't need to run all the schema validations again because the user has already been created and validated during registration.
+
+*/
 const registerUser = asyncHandler(async (req, res) =>{
    // get user details from frontend
    // validation - user details must not be empty
@@ -150,12 +158,12 @@ const loginUser = asyncHandler(async (req, res) => {
 
     // seding cookie
     const options = {
-        httpOnly: true,
-        secure: true
+        httpOnly: true, // Frontend JavaScript cannot directly access these cookies using document.cookie.
+        secure: true  // Cookies are sent only over HTTPS.
     }
     return res
     .status(200)
-    .cookie("accessToken", accessToken, options)
+    .cookie("accessToken", accessToken, options) // Stores in the browser's cookies.
     .cookie("refreshToken", refreshToken, options)
     .json(
         new ApiResponse(
@@ -170,13 +178,19 @@ const loginUser = asyncHandler(async (req, res) => {
 
 
 const logoutUser = asyncHandler(async (req, res) => {
+    // 1. Get the logged-in user's ID ==> req.user._id
+    // 2. Find the user in MongoDB
+    // 3. Remove the refresh token
+    // 4. Set cookie options ==> This ensures the browser clears the correct cookies.
+    // 5. Clear authentication cookies
+    // 6. Send the success response
     await User.findByIdAndUpdate(
         req.user._id,
         {
             $unset: {refreshToken: 1}
         },
         {
-            returnDocument: 'after'
+            returnDocument: 'after'  // This option tells Mongoose to return the updated document after the update.
         }
     )
 
@@ -193,3 +207,20 @@ const logoutUser = asyncHandler(async (req, res) => {
 })
 
 export {registerUser, loginUser, logoutUser}
+
+/*
+
+Removing the refresh token prevents the user from obtaining new access tokens. Clearing the access token cookie removes their current browser credential. The existing access token itself remains valid until expiry unless you implement token revocation.
+
+# One important distinction
+Removing the refresh token does NOT immediately invalidate an already-issued access token.
+
+For example:
+    1.User logs out.
+    2.Their access token has 10 minutes remaining.
+    3.If someone still possesses that access token, it may continue working until it expires.
+
+Your clearCookie() removes the browser's copy, but it does not revoke the JWT itself.
+That's why access tokens should have relatively short expiry times.
+
+*/
